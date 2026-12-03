@@ -20,11 +20,18 @@ export async function connectToMongoDB() {
   }
 }
 
-connectToMongoDB()
+ const mongoClient = await connectToMongoDB()
+ const db = mongoClient.db('social-development') ;
+ const socialEventCollection = db.collection('social-event') ;
 
 app.get('/', (req, res) => {
   res.send('Social Development server is running!');
 });
+
+app.get('/socialEvent',async (req, res)=> {
+      const events =  await socialEventCollection.find().toArray()
+      res.send(events)
+})
 
 
 
