@@ -1,10 +1,14 @@
 import express from 'express';
-import { MongoClient } from 'mongodb';
+import { MongoClient, ObjectId } from 'mongodb';
 import 'dotenv/config'
+import cors from 'cors'
 
 
 const app = express();
 const PORT = process.env.PORT || 8000 ;
+
+ app.use(cors())
+ app.use(express.json())
 
 
 
@@ -31,6 +35,21 @@ app.get('/', (req, res) => {
 app.get('/socialEvent',async (req, res)=> {
       const events =  await socialEventCollection.find().toArray()
       res.send(events)
+})
+
+
+app.post('/socialEvent', async (req, res)=> {
+       const data = req.body ;
+       const result = await socialEventCollection.insertOne(data);
+       res.send(result)
+})
+
+// get socialEvent details 
+app.get('/socialEvent/:id', async (req, res)=> {
+     const id = req.params.id ;
+     const query = {_id: new ObjectId(id)}
+     const result = await socialEventCollection.findOne(query) 
+     res.send(result)
 })
 
 
