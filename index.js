@@ -31,7 +31,7 @@ export async function connectToMongoDB() {
  const socialEventCollection = db.collection('social-event') ;
 
 app.get('/', (req, res) => {
-  res.send('Social Development server is running!');
+  res.send({message:'Social Development server is running!'});
 });
 
 app.get('/socialEvent',async (req, res)=> {
