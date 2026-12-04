@@ -9,7 +9,7 @@ import cors from 'cors'
 const app = express();
 const PORT = process.env.PORT || 8000 ;
 
- app.use(cors({origin :'http://localhost:3000', credentials : true}))
+ app.use(cors({origin :process.env.CLIENT_BASE_URL, credentials : true}))
  app.use(express.json())
 
 
@@ -59,3 +59,6 @@ app.get('/socialEvent/:id', async (req, res)=> {
 app.listen(PORT, () => {
   console.log(`Social Development server is running  port on  ${PORT}`);
 });
+
+
+export default app 
