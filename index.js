@@ -1,3 +1,5 @@
+
+
 import express from 'express';
 import { MongoClient, ObjectId } from 'mongodb';
 import 'dotenv/config'
@@ -7,7 +9,7 @@ import cors from 'cors'
 const app = express();
 const PORT = process.env.PORT || 8000 ;
 
- app.use(cors())
+ app.use(cors({origin :'http://localhost:3000', credentials : true}))
  app.use(express.json())
 
 
@@ -51,8 +53,6 @@ app.get('/socialEvent/:id', async (req, res)=> {
      const result = await socialEventCollection.findOne(query) 
      res.send(result)
 })
-
-
 
 
 
