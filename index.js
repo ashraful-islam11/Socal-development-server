@@ -9,7 +9,7 @@ import cors from 'cors'
 const app = express();
 const PORT = process.env.PORT || 8000 ;
 
- app.use(cors({origin :process.env.CLIENT_BASE_URL, credentials : true}))
+ app.use(cors({origin :[process.env.CLIENT_BASE_URL , "http://localhost:3000"], credentials : true}))
  app.use(express.json())
 
 
@@ -55,6 +55,76 @@ app.get('/socialEvent/:id', async (req, res)=> {
 })
 
 
+// Toggle Event Join / Leave
+app.patch('/socialEvent/:id/join', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, name, email, image } = req.body;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({ message: 'Invalid event ID' });
+    }
+
+    if (!email) {
+      return res.status(401).send({ message: 'User email is required' });
+    }
+
+    const filter = { _id: new ObjectId(id) };
+    const event = await socialEventCollection.findOne(filter);
+
+    if (!event) {
+      return res.status(404).send({ message: 'Event not found' });
+    }
+
+    // অর্গানাইজার নিজের ইভেন্টে জয়েন করতে পারবে না
+    if (event.organizerEmail === email) {
+      return res.status(403).send({ message: 'Organizer cannot join their own event' });
+    }
+
+    const existingVolunteers = Array.isArray(event.volunteers) ? event.volunteers : [];
+    const isAlreadyJoined = existingVolunteers.some((v) => v.email === email);
+
+    let updatedVolunteers;
+    let action;
+
+    if (isAlreadyJoined) {
+      // আগে জয়েন করা থাকলে রিমুভ (Leave) হবে
+      updatedVolunteers = existingVolunteers.filter((v) => v.email !== email);
+      action = 'left';
+    } else {
+      // জয়েন করা না থাকলে অ্যাড হবে
+      const newVolunteer = {
+        userId: userId || null,
+        name: name || 'Volunteer',
+        email,
+        image: image || '',
+        joinedAt: new Date().toISOString(),
+      };
+      updatedVolunteers = [...existingVolunteers, newVolunteer];
+      action = 'joined';
+    }
+
+    await socialEventCollection.updateOne(filter, {
+      $set: {
+        volunteers: updatedVolunteers,
+        volunteersCount: updatedVolunteers.length,
+      },
+    });
+
+    res.send({
+      success: true,
+      action,
+      volunteers: updatedVolunteers,
+      volunteersCount: updatedVolunteers.length,
+    });
+  } catch (error) {
+    console.error('Error toggling event join:', error);
+    res.status(500).send({ message: 'Failed to update event participation' });
+  }
+});
+
+
+
 
 app.listen(PORT, () => {
   console.log(`Social Development server is running  port on  ${PORT}`);
@@ -62,3 +132,4 @@ app.listen(PORT, () => {
 
 
 export default app 
+
