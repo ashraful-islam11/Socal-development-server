@@ -230,6 +230,42 @@ app.delete('/socialEvent/:id', async (req, res) => {
 });
 
 
+// আজকের শুরু (লোকাল/সার্ভার টাইম অনুযায়ী YYYY-MM-DD স্ট্রিং বা Date)
+const getTodayStr = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+app.get('/api/events/upcoming', async (req, res) => {
+  try {
+    const todayStr = getTodayStr();
+    const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
+
+    // date ফিল্ড স্ট্রিং ("2026-12-05") বা Date অবজেক্ট—উভয় ক্ষেত্রেই কাজ করবে
+    const query = {
+      $or: [
+        { date: { $gte: todayStr } },
+        { date: { $gte: todayStart } },
+      ],
+    };
+
+    const upcomingEvents = await socialEventCollection
+      .find(query)
+      .sort({ date: 1 }) // সবচেয়ে কাছের ভবিষ্যতের তারিখ আগে আসবে
+      .limit(6)
+      .toArray();
+
+    res.status(200).json(upcomingEvents);
+  } catch (error) {
+    console.error('Upcoming events error:', error);
+    res.status(500).json({ message: 'Failed to load upcoming events' });
+  }
+});
+
+
 
 app.listen(PORT, () => {
   console.log(`Social Development server is running  port on  ${PORT}`);
