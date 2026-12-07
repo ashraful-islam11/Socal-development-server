@@ -12,6 +12,8 @@ const PORT = process.env.PORT || 8000 ;
  app.use(cors({origin :[process.env.CLIENT_BASE_URL , "http://localhost:3000"], credentials : true}))
  app.use(express.json())
 
+ console.log(process.env.CLIENT_BASE_URL , ' CLIENT URL ');
+
 
 
 const client = new MongoClient(process.env.MONGODB_URI);
@@ -254,8 +256,34 @@ app.get('/api/events/upcoming', async (req, res) => {
 
     const upcomingEvents = await socialEventCollection
       .find(query)
-      .sort({ date: 1 }) // সবচেয়ে কাছের ভবিষ্যতের তারিখ আগে আসবে
+      .sort({ date: 1 }) 
       .limit(6)
+      .toArray();
+
+    res.status(200).json(upcomingEvents);
+  } catch (error) {
+    console.error('Upcoming events error:', error);
+    res.status(500).json({ message: 'Failed to load upcoming events' });
+  }
+});
+
+app.get('/api/events/upcoming-one', async (req, res) => {
+  try {
+    const todayStr = getTodayStr();
+    const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
+
+    // date ফিল্ড স্ট্রিং ("2026-12-05") বা Date অবজেক্ট—উভয় ক্ষেত্রেই কাজ করবে
+    const query = {
+      $or: [
+        { date: { $gte: todayStr } },
+        { date: { $gte: todayStart } },
+      ],
+    };
+
+    const upcomingEvents = await socialEventCollection
+      .find(query)
+      .sort({ date: 1 }) 
+      .limit(1)
       .toArray();
 
     res.status(200).json(upcomingEvents);
